@@ -4,10 +4,47 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pixelharvest-tmp</title>
+    <title>PixelHarvest</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <header id="topbar">
+        <h1>🌾 PixelHarvest</h1>
+        <div id="hud">
+          <div class="hud-item" id="hud-coins" title="Coins">🪙 0</div>
+          <div class="hud-item" id="hud-wave" title="Wave">🌊 Wave 0</div>
+          <div class="hud-item" id="hud-prestige" title="Prestige">✨ 0</div>
+        </div>
+      </header>
+
+      <main id="layout">
+        <section id="farm-panel">
+          <div id="health-wrap">
+            <label for="health-bar">Farm Health</label>
+            <div id="health-bar"><div id="health-fill"></div></div>
+            <span id="health-text">100/100</span>
+          </div>
+          <canvas id="farm-canvas" width="768" height="576" aria-label="Farm grid"></canvas>
+          <div id="actions">
+            <button id="btn-upgrade" type="button">Upgrade Sentry</button>
+            <button id="btn-prestige" type="button">Prestige</button>
+            <button id="btn-export" type="button">Export Save</button>
+            <button id="btn-import" type="button">Import Save</button>
+          </div>
+        </section>
+
+        <aside id="side-panel">
+          <div class="panel" id="sentry-panel">
+            <h2>Sentry</h2>
+            <div id="sentry-stats"></div>
+          </div>
+          <div class="panel" id="log-panel">
+            <h2>Log</h2>
+            <ul id="log-list"></ul>
+          </div>
+        </aside>
+      </main>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
