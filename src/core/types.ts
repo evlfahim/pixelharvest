@@ -33,6 +33,14 @@ export interface Sentry {
   cooldown: number
 }
 
+export interface WaveState {
+  active: boolean
+  spawnQueue: number // pests left to spawn this wave
+  spawnTimer: number // seconds until next spawn
+  totalSpawned: number // pests spawned this wave
+  totalKilled: number // pests killed this wave
+}
+
 export interface GameState {
   time: number // seconds elapsed
   coins: number
@@ -41,6 +49,7 @@ export interface GameState {
   maxHealth: number
   wave: number
   waveTimer: number // seconds until next wave
+  waveState: WaveState
   tiles: Tile[]
   sentry: Sentry
   prestige: number
@@ -56,6 +65,7 @@ export type GameEvent =
   | { type: 'pest_attack'; pestId: number; tileIndex: number }
   | { type: 'crop_lost'; tileIndex: number }
   | { type: 'wave_started'; wave: number }
+  | { type: 'wave_cleared'; wave: number }
   | { type: 'harvested'; tileIndex: number; coins: number }
   | { type: 'planted'; tileIndex: number }
   | { type: 'sentry_fired'; pestId: number }
@@ -77,3 +87,10 @@ export const CROP_BASE_VALUE = 5
 export const SEED_COST = 3
 export const WAVE_INTERVAL = 25
 export const MAX_HEALTH = 100
+
+// Wave escalation tuning
+export const WAVE_MIN_INTERVAL = 10
+export const WAVE_SPAWN_INTERVAL = 1.2 // seconds between pest spawns within a wave
+export const WAVE_MAX_PESTS = 6
+export const WAVE_HP_SCALE_EVERY = 3 // +1 hp per N waves
+export const WAVE_DAMAGE_SCALE_EVERY = 4 // +1 damage per N waves

@@ -1,6 +1,7 @@
 import {
   CROP_BASE_VALUE, CROP_STAGE_TIMES, GRID_COLS, GRID_ROWS, MAX_HEALTH,
-  PEST_STATS, SEED_COST, TILE_COUNT, WAVE_INTERVAL,
+  PEST_STATS, SEED_COST, TILE_COUNT, WAVE_INTERVAL, WAVE_MIN_INTERVAL,
+  WAVE_SPAWN_INTERVAL, WAVE_MAX_PESTS, WAVE_HP_SCALE_EVERY, WAVE_DAMAGE_SCALE_EVERY,
   type CropStage, type GameState, type Pest, type PestType, type Tile,
 } from './types'
 
@@ -16,6 +17,7 @@ export function createGame(): GameState {
     maxHealth: MAX_HEALTH,
     wave: 0,
     waveTimer: WAVE_INTERVAL,
+    waveState: { active: false, spawnQueue: 0, spawnTimer: 0, totalSpawned: 0, totalKilled: 0 },
     tiles,
     sentry: { level: 1, damage: 2, fireRate: 1, range: 4, cooldown: 0 },
     prestige: 0,
@@ -34,6 +36,14 @@ function dist(a: number, b: number): number {
   return Math.hypot(pa.x - pb.x, pa.y - pb.y)
 }
 
+export function wavePestCount(wave: number): number {
+  return Math.min(1 + Math.floor(wave / 2), WAVE_MAX_PESTS)
+}
+
+export function waveInterval(wave: number): number {
+  return Math.max(WAVE_MIN_INTERVAL, WAVE_INTERVAL - wave)
+}
+
 function pickPestType(wave: number, rng: () => number): PestType {
   const r = rng()
   if (wave >= 4 && r < 0.25) return 'locust'
@@ -41,30 +51,79 @@ function pickPestType(wave: number, rng: () => number): PestType {
   return 'aphid'
 }
 
+function pestHp(type: PestType, wave: number): number {
+  return PEST_STATS[type].hp + Math.floor(wave / WAVE_HP_SCALE_EVERY)
+}
+
+export function pestDamage(type: PestType, wave: number): number {
+  return PEST_STATS[type].damage + Math.floor(wave / WAVE_DAMAGE_SCALE_EVERY)
+}
+
+// Tile targeting: prefer tiles with crops, then nearest to sentry, then random free tile
+function pickTargetTile(state: GameState, rng: () => number): Tile | null {
+  const free = state.tiles.filter(t => !t.pest)
+  if (free.length === 0) return null
+  const withCrop = free.filter(t => t.crop)
+  const pool = withCrop.length > 0 ? withCrop : free
+  const sorted = [...pool].sort((a, b) => dist(SENTRY_TILE, a.index) - dist(SENTRY_TILE, b.index))
+  const near = sorted.slice(0, Math.min(3, sorted.length))
+  return near[Math.floor(rng() * near.length)]
+}
+
 function spawnPest(state: GameState, rng: () => number): void {
-  const empty = state.tiles.filter(t => !t.pest)
-  if (empty.length === 0) return
-  const tile = empty[Math.floor(rng() * empty.length)]
+  const tile = pickTargetTile(state, rng)
+  if (!tile) return
   const type = pickPestType(state.wave, rng)
-  const stats = PEST_STATS[type]
+  const hp = pestHp(type, state.wave)
   const pest: Pest = {
     id: state.nextPestId++,
     type,
-    hp: stats.hp + Math.floor(state.wave / 3),
-    maxHp: stats.hp + Math.floor(state.wave / 3),
+    hp,
+    maxHp: hp,
     tileIndex: tile.index,
-    attackTimer: stats.attackInterval,
+    attackTimer: PEST_STATS[type].attackInterval,
   }
   tile.pest = pest
+  state.waveState.totalSpawned++
   state.events.push({ type: 'pest_spawned', pestId: pest.id, pestType: type, tileIndex: tile.index })
 }
 
 function startWave(state: GameState, rng: () => number): void {
   state.wave++
+  state.waveState = {
+    active: true,
+    spawnQueue: wavePestCount(state.wave),
+    spawnTimer: 0,
+    totalSpawned: 0,
+    totalKilled: 0,
+  }
   state.events.push({ type: 'wave_started', wave: state.wave })
-  const count = Math.min(1 + Math.floor(state.wave / 2), 6)
-  for (let i = 0; i < count; i++) spawnPest(state, rng)
-  state.waveTimer = Math.max(10, WAVE_INTERVAL - state.wave)
+  // spawn first pest immediately
+  spawnPest(state, rng)
+  state.waveState.spawnQueue--
+}
+
+function updateWave(state: GameState, dt: number, rng: () => number): void {
+  if (state.waveState.active) {
+    if (state.waveState.spawnQueue > 0) {
+      state.waveState.spawnTimer -= dt
+      if (state.waveState.spawnTimer <= 0) {
+        spawnPest(state, rng)
+        state.waveState.spawnQueue--
+        state.waveState.spawnTimer = WAVE_SPAWN_INTERVAL
+      }
+    } else {
+      const alive = state.tiles.some(t => t.pest)
+      if (!alive) {
+        state.waveState.active = false
+        state.waveTimer = waveInterval(state.wave)
+        state.events.push({ type: 'wave_cleared', wave: state.wave })
+      }
+    }
+  } else {
+    state.waveTimer -= dt
+    if (state.waveTimer <= 0) startWave(state, rng)
+  }
 }
 
 function growCrop(crop: { stage: CropStage; growth: number }, dt: number): boolean {
@@ -86,13 +145,12 @@ export function tick(prev: GameState, dt: number, rng: () => number = Math.rando
     ...prev,
     tiles: prev.tiles.map(t => ({ ...t, crop: t.crop ? { ...t.crop } : null, pest: t.pest ? { ...t.pest } : null })),
     sentry: { ...prev.sentry },
+    waveState: { ...prev.waveState },
     events: [...prev.events],
   }
   state.time += dt
 
-  // wave timer
-  state.waveTimer -= dt
-  if (state.waveTimer <= 0) startWave(state, rng)
+  updateWave(state, dt, rng)
 
   // crop growth
   for (const tile of state.tiles) {
@@ -109,7 +167,7 @@ export function tick(prev: GameState, dt: number, rng: () => number = Math.rando
     if (pest.attackTimer <= 0) {
       const stats = PEST_STATS[pest.type]
       pest.attackTimer = stats.attackInterval
-      state.health = Math.max(0, state.health - stats.damage * 0.5)
+      state.health = Math.max(0, state.health - pestDamage(pest.type, state.wave) * 0.5)
       state.events.push({ type: 'pest_attack', pestId: pest.id, tileIndex: tile.index })
       if (tile.crop) {
         tile.crop.growth -= 0.34
@@ -141,6 +199,7 @@ export function tick(prev: GameState, dt: number, rng: () => number = Math.rando
         const reward = Math.round(stats.coinReward * state.prestigeMultiplier)
         state.coins += reward
         state.totalEarned += reward
+        state.waveState.totalKilled++
         state.events.push({ type: 'pest_killed', pestId: pest.id, tileIndex: best.tile.index })
         best.tile.pest = null
       }

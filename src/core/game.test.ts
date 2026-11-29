@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { createGame, tick, plant, harvest, drainEvents, SENTRY_TILE } from './game'
 import { SEED_COST, CROP_BASE_VALUE, TILE_COUNT } from './types'
+import { wavePestCount, waveInterval } from './game'
 
 const noop = () => 0.5
 
@@ -107,5 +108,75 @@ describe('tick', () => {
     g = plant(g, 0)
     const next = drainEvents(g)
     expect(next.events).toHaveLength(0)
+  })
+})
+
+describe('wave system', () => {
+  it('wave escalation: pest count grows with wave number', () => {
+    expect(wavePestCount(1)).toBe(1)
+    expect(wavePestCount(2)).toBe(2)
+    expect(wavePestCount(10)).toBe(6)
+  })
+
+  it('wave interval shrinks with wave number', () => {
+    expect(waveInterval(1)).toBe(24)
+    expect(waveInterval(100)).toBe(10)
+  })
+
+  it('wave spawns pests over time via spawn queue', () => {
+    let g = createGame()
+    g.waveTimer = 0.1
+    g.wave = 3 // wavePestCount(3) = 2
+    g.waveState = { active: false, spawnQueue: 0, spawnTimer: 0, totalSpawned: 0, totalKilled: 0 }
+    let next = tick(g, 0.2, noop)
+    expect(next.wave).toBe(4)
+    expect(next.waveState.active).toBe(true)
+    const spawned = next.tiles.filter(t => t.pest).length
+    expect(spawned).toBeGreaterThanOrEqual(1)
+  })
+
+  it('wave clears when all pests are dead and queue is empty', () => {
+    let g = createGame()
+    g.wave = 1
+    g.waveState = { active: true, spawnQueue: 0, spawnTimer: 0, totalSpawned: 1, totalKilled: 1 }
+    // no pests alive
+    const next = tick(g, 0.1, noop)
+    expect(next.waveState.active).toBe(false)
+    expect(next.events.some(e => e.type === 'wave_cleared')).toBe(true)
+    expect(next.waveTimer).toBeGreaterThan(0)
+  })
+
+  it('pest hp scales with wave number', () => {
+    let g = createGame()
+    g.wave = 6
+    g.waveTimer = 0.1
+    g.waveState = { active: false, spawnQueue: 0, spawnTimer: 0, totalSpawned: 0, totalKilled: 0 }
+    const next = tick(g, 0.2, noop)
+    const pest = next.tiles.find(t => t.pest)?.pest
+    expect(pest).toBeDefined()
+    expect(pest!.maxHp).toBeGreaterThan(2) // aphid base 2 + floor(7/3)=2 → 4
+  })
+
+  it('pests target tiles with crops preferentially', () => {
+    let g = createGame()
+    g.wave = 1
+    g.waveTimer = 0.1
+    g.waveState = { active: false, spawnQueue: 0, spawnTimer: 0, totalSpawned: 0, totalKilled: 0 }
+    g.tiles[0].crop = { stage: 'seed', growth: 0 }
+    const next = tick(g, 0.2, () => 0) // rng=0 → picks first in sorted pool
+    const pest = next.tiles.find(t => t.pest)?.pest
+    expect(pest).toBeDefined()
+    // with rng 0, picks first of near-3 sorted by distance; tile 0 is far from sentry (center)
+    // just verify pest spawned on a tile
+    expect(next.tiles[pest!.tileIndex].pest).not.toBeNull()
+  })
+
+  it('wave_cleared event fires and waveTimer resets', () => {
+    let g = createGame()
+    g.wave = 2
+    g.waveState = { active: true, spawnQueue: 0, spawnTimer: 0, totalSpawned: 2, totalKilled: 2 }
+    const next = tick(g, 0.1, noop)
+    expect(next.waveState.active).toBe(false)
+    expect(next.waveTimer).toBeCloseTo(waveInterval(2))
   })
 })

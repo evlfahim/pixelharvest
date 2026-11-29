@@ -31,7 +31,7 @@ Core logic (game state, tick, pest AI, economy, prestige) lives in src/core as a
 ## Steps
 - [x] 1. Scaffold Vite + TypeScript project (npm create vite@latest pixelharvest -- --template vanilla-ts) and add Vitest
 - [x] 2. Write core game-state types and a pure tick() function (crop growth, pest spawning, sentry fire, economy) with unit tests
-- [ ] 3. Implement pest wave system: spawn schedule, tile targeting, damage/death, and wave escalation with tests
+- [x] 3. Implement pest wave system: spawn schedule, tile targeting, damage/death, and wave escalation with tests
 - [ ] 4. Implement sentry turret: range, damage, fire rate, upgrades, and tests
 - [ ] 5. Implement survival pressure: farm health meter, decay on pest overrun, crop loss, and tests
 - [ ] 6. Implement prestige/rebirth: reset farm, grant permanent multipliers, and tests
