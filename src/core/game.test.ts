@@ -180,3 +180,55 @@ describe('wave system', () => {
     expect(next.waveTimer).toBeCloseTo(waveInterval(2))
   })
 })
+
+describe('sentry upgrades', () => {
+  it('upgrade cost scales with level', async () => {
+    const { sentryUpgradeCost } = await import('./game')
+    expect(sentryUpgradeCost(1)).toBe(25)
+    expect(sentryUpgradeCost(2)).toBeGreaterThan(25)
+    expect(sentryUpgradeCost(3)).toBeGreaterThan(sentryUpgradeCost(2))
+  })
+
+  it('upgradeSentry deducts coins and boosts stats', async () => {
+    const { upgradeSentry } = await import('./game')
+    let g = createGame()
+    g.coins = 100
+    const before = g.sentry.damage
+    const next = upgradeSentry(g)
+    expect(next.coins).toBe(100 - 25)
+    expect(next.sentry.level).toBe(2)
+    expect(next.sentry.damage).toBe(before + 2)
+    expect(next.sentry.fireRate).toBeCloseTo(1.25)
+    expect(next.sentry.range).toBeCloseTo(4.5)
+    expect(next.events.some(e => e.type === 'sentry_upgraded')).toBe(true)
+  })
+
+  it('refuses upgrade when coins insufficient', async () => {
+    const { upgradeSentry } = await import('./game')
+    let g = createGame()
+    g.coins = 5
+    const next = upgradeSentry(g)
+    expect(next.sentry.level).toBe(1)
+    expect(next.coins).toBe(5)
+  })
+
+  it('sentry only fires at pests within range', () => {
+    let g = createGame()
+    // far corner tile (0,0) is far from center sentry
+    g.tiles[0].pest = { id: 1, type: 'aphid', hp: 5, maxHp: 5, tileIndex: 0, attackTimer: 100 }
+    g.sentry.cooldown = 0
+    g.sentry.range = 1 // tiny range
+    const next = tick(g, 0.1, noop)
+    expect(next.tiles[0].pest!.hp).toBe(5)
+  })
+
+  it('sentry fire rate limits shots per second', () => {
+    let g = createGame()
+    g.tiles[SENTRY_TILE].pest = { id: 1, type: 'aphid', hp: 100, maxHp: 100, tileIndex: SENTRY_TILE, attackTimer: 100 }
+    g.sentry.cooldown = 0
+    g.sentry.fireRate = 1 // 1 shot/sec
+    const next = tick(g, 0.5, noop)
+    expect(next.tiles[SENTRY_TILE].pest!.hp).toBe(98) // one shot, not two
+    expect(next.sentry.cooldown).toBeGreaterThan(0)
+  })
+})

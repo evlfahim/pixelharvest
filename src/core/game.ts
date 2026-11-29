@@ -2,6 +2,8 @@ import {
   CROP_BASE_VALUE, CROP_STAGE_TIMES, GRID_COLS, GRID_ROWS, MAX_HEALTH,
   PEST_STATS, SEED_COST, TILE_COUNT, WAVE_INTERVAL, WAVE_MIN_INTERVAL,
   WAVE_SPAWN_INTERVAL, WAVE_MAX_PESTS, WAVE_HP_SCALE_EVERY, WAVE_DAMAGE_SCALE_EVERY,
+  SENTRY_UPGRADE_BASE_COST, SENTRY_UPGRADE_COST_SCALE, SENTRY_DAMAGE_PER_LEVEL,
+  SENTRY_FIRE_RATE_PER_LEVEL, SENTRY_RANGE_PER_LEVEL,
   type CropStage, type GameState, type Pest, type PestType, type Tile,
 } from './types'
 
@@ -253,4 +255,22 @@ export function drainEvents(state: GameState): GameState {
   return { ...state, events: [] }
 }
 
-export { SEED_COST, CROP_BASE_VALUE }
+export { SEED_COST, CROP_BASE_VALUE, SENTRY_UPGRADE_BASE_COST }
+
+export function sentryUpgradeCost(level: number): number {
+  return Math.round(SENTRY_UPGRADE_BASE_COST * Math.pow(SENTRY_UPGRADE_COST_SCALE, level - 1))
+}
+
+export function upgradeSentry(prev: GameState): GameState {
+  const state: GameState = { ...prev, sentry: { ...prev.sentry }, events: [...prev.events] }
+  const cost = sentryUpgradeCost(state.sentry.level)
+  if (state.coins < cost) return state
+  state.coins -= cost
+  const s = state.sentry
+  s.level += 1
+  s.damage += SENTRY_DAMAGE_PER_LEVEL
+  s.fireRate += SENTRY_FIRE_RATE_PER_LEVEL
+  s.range += SENTRY_RANGE_PER_LEVEL
+  state.events.push({ type: 'sentry_upgraded', level: s.level })
+  return state
+}

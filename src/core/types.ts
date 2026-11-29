@@ -69,6 +69,7 @@ export type GameEvent =
   | { type: 'harvested'; tileIndex: number; coins: number }
   | { type: 'planted'; tileIndex: number }
   | { type: 'sentry_fired'; pestId: number }
+  | { type: 'sentry_upgraded'; level: number }
 
 export const CROP_STAGE_TIMES: Record<CropStage, number> = {
   seed: 4,
@@ -94,3 +95,9 @@ export const WAVE_SPAWN_INTERVAL = 1.2 // seconds between pest spawns within a w
 export const WAVE_MAX_PESTS = 6
 export const WAVE_HP_SCALE_EVERY = 3 // +1 hp per N waves
 export const WAVE_DAMAGE_SCALE_EVERY = 4 // +1 damage per N waves
+
+export const SENTRY_UPGRADE_BASE_COST = 25
+export const SENTRY_UPGRADE_COST_SCALE = 1.6
+export const SENTRY_DAMAGE_PER_LEVEL = 2
+export const SENTRY_FIRE_RATE_PER_LEVEL = 0.25
+export const SENTRY_RANGE_PER_LEVEL = 0.5
