@@ -63,6 +63,7 @@ export type GameEvent =
   | { type: 'pest_spawned'; pestId: number; pestType: PestType; tileIndex: number }
   | { type: 'pest_killed'; pestId: number; tileIndex: number }
   | { type: 'pest_attack'; pestId: number; tileIndex: number }
+  | { type: 'pest_repelled'; pestId: number; tileIndex: number }
   | { type: 'crop_lost'; tileIndex: number }
   | { type: 'wave_started'; wave: number }
   | { type: 'wave_cleared'; wave: number }
@@ -116,3 +117,6 @@ export const HEALTH_ZERO_RECOVERY = 0.5 // health restored to this fraction on o
 export const PRESTIGE_BASE_REQUIREMENT = 100
 export const PRESTIGE_REQUIREMENT_SCALE = 1.5
 export const PRESTIGE_YIELD_BONUS = 0.1 // +10% yield per prestige
+
+// Manual repel tuning
+export const REPEL_COST = 2 // coins to repel a pest by tapping its tile

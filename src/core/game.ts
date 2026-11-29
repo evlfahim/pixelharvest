@@ -5,7 +5,7 @@ import {
   SENTRY_UPGRADE_BASE_COST, SENTRY_UPGRADE_COST_SCALE, SENTRY_DAMAGE_PER_LEVEL,
   SENTRY_FIRE_RATE_PER_LEVEL, SENTRY_RANGE_PER_LEVEL,
   HEALTH_REGEN_RATE, HEALTH_LOW_THRESHOLD, PEST_OVERRUN_DECAY, HEALTH_ZERO_RECOVERY,
-  PRESTIGE_BASE_REQUIREMENT, PRESTIGE_REQUIREMENT_SCALE, PRESTIGE_YIELD_BONUS,
+  PRESTIGE_BASE_REQUIREMENT, PRESTIGE_REQUIREMENT_SCALE, PRESTIGE_YIELD_BONUS, REPEL_COST,
   type CropStage, type GameState, type Pest, type PestType, type Tile,
 } from './types'
 
@@ -267,7 +267,7 @@ export function drainEvents(state: GameState): GameState {
   return { ...state, events: [] }
 }
 
-export { SEED_COST, CROP_BASE_VALUE, SENTRY_UPGRADE_BASE_COST }
+export { SEED_COST, CROP_BASE_VALUE, SENTRY_UPGRADE_BASE_COST, REPEL_COST }
 
 export function sentryUpgradeCost(level: number): number {
   return Math.round(SENTRY_UPGRADE_BASE_COST * Math.pow(SENTRY_UPGRADE_COST_SCALE, level - 1))
@@ -306,5 +306,18 @@ export function prestige(prev: GameState): GameState {
     prestigeMultiplier: multiplier,
     events: [...prev.events, { type: 'prestiged', prestige: prestigeCount, multiplier }],
   }
+  return state
+}
+
+export function repelPest(prev: GameState, tileIndex: number): GameState {
+  const state: GameState = { ...prev, tiles: prev.tiles.map(t => ({ ...t, crop: t.crop ? { ...t.crop } : null, pest: t.pest ? { ...t.pest } : null })), events: [...prev.events] }
+  const tile = state.tiles[tileIndex]
+  if (!tile || !tile.pest) return state
+  if (state.coins < REPEL_COST) return state
+  state.coins -= REPEL_COST
+  const pest = tile.pest
+  state.waveState.totalKilled++
+  state.events.push({ type: 'pest_repelled', pestId: pest.id, tileIndex })
+  tile.pest = null
   return state
 }

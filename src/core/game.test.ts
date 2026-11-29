@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createGame, tick, plant, harvest, drainEvents, SENTRY_TILE, canPrestige, prestige, prestigeRequirement } from './game'
+import { createGame, tick, plant, harvest, drainEvents, SENTRY_TILE, canPrestige, prestige, prestigeRequirement, repelPest } from './game'
 import { SEED_COST, CROP_BASE_VALUE, TILE_COUNT } from './types'
 import { wavePestCount, waveInterval } from './game'
 
@@ -321,5 +321,32 @@ describe('prestige', () => {
   it('is a no-op when requirement not met', () => {
     const g = createGame()
     expect(prestige(g)).toBe(g)
+  })
+})
+
+describe('repelPest', () => {
+  it('repels a pest for REPEL_COST coins', () => {
+    let s = createGame()
+    s.coins = 10
+    s.tiles[0].pest = { id: 99, type: 'aphid', hp: 2, maxHp: 2, tileIndex: 0, attackTimer: 3 }
+    const before = s.events.length
+    s = repelPest(s, 0)
+    expect(s.tiles[0].pest).toBeNull()
+    expect(s.coins).toBe(8)
+    expect(s.events.length).toBe(before + 1)
+    expect(s.events[s.events.length - 1]).toMatchObject({ type: 'pest_repelled', pestId: 99, tileIndex: 0 })
+  })
+  it('does nothing without a pest', () => {
+    const s = createGame()
+    const out = repelPest(s, 0)
+    expect(out.coins).toBe(s.coins)
+  })
+  it('does nothing when coins are insufficient', () => {
+    let s = createGame()
+    s.coins = 1
+    s.tiles[0].pest = { id: 1, type: 'slug', hp: 4, maxHp: 4, tileIndex: 0, attackTimer: 4 }
+    const out = repelPest(s, 0)
+    expect(out.tiles[0].pest).not.toBeNull()
+    expect(out.coins).toBe(1)
   })
 })

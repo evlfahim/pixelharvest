@@ -73,3 +73,20 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 #log-list li.good { color: var(--green); }
 #log-list li.bad { color: var(--red); }
 #log-list li.info { color: var(--muted); }
+
+/* Mobile / touch support */
+@media (max-width: 640px) {
+  #app { padding: 8px; }
+  #topbar h1 { font-size: 1.1rem; }
+  .hud-item { font-size: 0.8rem; padding: 8px 10px; min-height: 44px; display: flex; align-items: center; }
+  #health-wrap { flex-wrap: wrap; }
+  #health-text { min-width: 0; }
+  #farm-canvas { touch-action: manipulation; }
+  button { min-height: 48px; padding: 12px 14px; font-size: 0.9rem; flex: 1 1 auto; }
+  #actions { gap: 10px; }
+  #log-list { max-height: 260px; font-size: 0.85rem; }
+  .panel { padding: 10px; }
+}
+@media (hover: none) and (pointer: coarse) {
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a6a1f; }
+}

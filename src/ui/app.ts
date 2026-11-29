@@ -1,6 +1,6 @@
 import {
   createGame, tick, plant, harvest, drainEvents, upgradeSentry, sentryUpgradeCost,
-  canPrestige, prestige, prestigeRequirement, SENTRY_TILE,
+  canPrestige, prestige, prestigeRequirement, SENTRY_TILE, repelPest,
 } from '../core/game'
 import { loadSave, saveToStorage, toJSON, fromJSON } from '../core/save'
 import { applyOfflineProgress } from '../core/offline'
@@ -46,6 +46,7 @@ function logEvent(e: GameEvent) {
     case 'pest_spawned': msg = `${e.pestType} appeared (tile ${e.tileIndex})`; cls = 'bad'; break
     case 'pest_killed': msg = `Pest killed (tile ${e.tileIndex})`; cls = 'good'; break
     case 'pest_attack': msg = `Pest attacked (tile ${e.tileIndex})`; cls = 'bad'; break
+    case 'pest_repelled': msg = `Pest repelled (tile ${e.tileIndex})`; cls = 'good'; break
     case 'wave_started': msg = `Wave ${e.wave} started`; cls = 'info'; break
     case 'wave_cleared': msg = `Wave ${e.wave} cleared!`; cls = 'good'; break
     case 'sentry_fired': return // too noisy
@@ -91,7 +92,9 @@ function handleTileClick(tileIndex: number) {
   if (!tile) return
   if (tile.crop && tile.crop.stage === 'harvestable') {
     state = harvest(state, tileIndex)
-  } else if (!tile.crop && !tile.pest) {
+  } else if (tile.pest) {
+    state = repelPest(state, tileIndex)
+  } else if (!tile.crop) {
     state = plant(state, tileIndex)
   }
 }
