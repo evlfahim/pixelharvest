@@ -1,6 +1,20 @@
 # PixelHarvest
 
-A browser-based pixel-art farming/idle game with a survival pressure loop: grow crops on an 8x6 grid, repel pest waves with an upgradeable sentry turret, and manage farm health — all while the game ticks in the background.
+A browser-based pixel-art farming/idle game with a survival pressure loop: grow crops on an 8x6 grid, repel pest waves with an upgradeable sentry turret, and keep the farm alive — all while the game ticks in the background.
+
+![PixelHarvest desktop](docs/screenshots/desktop.png)
+
+![PixelHarvest mobile](docs/screenshots/mobile.png)
+
+## Why it's better than the alternatives
+
+| | PixelHarvest | Generic idle games | Equipment-only idlers (e.g. vue-idle-game) | Offline-only idlers (e.g. IdleFantasy) | Simple auto-farm idlers |
+|---|---|---|---|---|---|
+| Survival pressure (pest waves + decaying farm state) | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Crops, pests and upgrades in one economy | ✅ | partial | ❌ (equipment only) | partial | partial |
+| Idle ticks **and** active survival events | ✅ | ❌ | ❌ | ❌ (offline only) | partial |
+| Prestige/rebirth + escalating waves | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Visible farm + HUD + event log | ✅ | ❌ | ❌ | ❌ | partial |
 
 ## Features
 
@@ -15,7 +29,7 @@ A browser-based pixel-art farming/idle game with a survival pressure loop: grow 
 - Responsive pixel-art UI with touch support, HUD, and an event log
 - Framework-agnostic core (`src/core`) with a thin UI shell (`src/ui`)
 
-## How to run
+## Install and run
 
 ```sh
 npm install
@@ -31,7 +45,7 @@ npm run build    # type-check + production build into dist/
 npm run preview  # serve the production build locally
 ```
 
-## How to test
+## Tests
 
 ```sh
 npm test
@@ -39,9 +53,9 @@ npm test
 
 Vitest runs the unit suite in `src/core/*.test.ts` (game logic, pest waves, sentry, survival pressure, prestige, save/load, offline progress). Tests are pure and use injected RNG/storage — no DOM required.
 
-## Consuming `src/core` as a plugin
+## Plugin use
 
-The core is a pure TypeScript module with no DOM dependencies. It is exposed as an ES module barrel at `src/core/index.ts` (types, game logic, save/load, offline progress).
+The core is a pure TypeScript module with no DOM dependencies, exposed as an ES-module barrel at `src/core/index.ts` (types, game logic, save/load, offline progress). Any host app can render the state or drive it headlessly.
 
 ```ts
 import {
@@ -90,4 +104,5 @@ To package it as an npm plugin (e.g. `pixelharvest-core`), point the package's `
 src/core/    pure game logic (no DOM): types, tick, pests, sentry, economy, prestige, save, offline
 src/ui/      thin browser wrapper: canvas renderer + app loop
 index.html   app shell
+docs/        screenshots
 ```
