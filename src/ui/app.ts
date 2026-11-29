@@ -2,7 +2,8 @@ import {
   createGame, tick, plant, harvest, drainEvents, upgradeSentry, sentryUpgradeCost,
   canPrestige, prestige, prestigeRequirement, SENTRY_TILE,
 } from '../core/game'
-import { loadFromStorage, saveToStorage, toJSON, fromJSON } from '../core/save'
+import { loadSave, saveToStorage, toJSON, fromJSON } from '../core/save'
+import { applyOfflineProgress } from '../core/offline'
 import type { GameState, GameEvent } from '../core/types'
 import { drawFarm, canvasTileAt } from './pixelart'
 
@@ -20,7 +21,16 @@ const btnPrestige = document.getElementById('btn-prestige') as HTMLButtonElement
 const btnExport = document.getElementById('btn-export') as HTMLButtonElement
 const btnImport = document.getElementById('btn-import') as HTMLButtonElement
 
-let state: GameState = loadFromStorage(localStorage) ?? createGame()
+let state: GameState
+{
+  const save = loadSave(localStorage)
+  if (save) {
+    const elapsed = Math.max(0, (Date.now() - save.savedAt) / 1000)
+    state = applyOfflineProgress(save.state, elapsed)
+  } else {
+    state = createGame()
+  }
+}
 let lastTime = performance.now()
 let saveTimer = 0
 
@@ -43,6 +53,7 @@ function logEvent(e: GameEvent) {
     case 'health_low': msg = `Health low: ${Math.round(e.health)}`; cls = 'bad'; break
     case 'farm_overrun': msg = `Farm overrun! Lost ${e.cropsLost} crops`; cls = 'bad'; break
     case 'prestiged': msg = `Prestiged! x${e.multiplier.toFixed(1)} yield`; cls = 'good'; break
+    case 'offline_progress': msg = `Welcome back! ${Math.round(e.elapsed)}s of progress applied`; cls = 'info'; break
   }
   li.className = cls
   li.textContent = msg

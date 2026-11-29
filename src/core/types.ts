@@ -73,6 +73,7 @@ export type GameEvent =
   | { type: 'health_low'; health: number }
   | { type: 'farm_overrun'; cropsLost: number }
   | { type: 'prestiged'; prestige: number; multiplier: number }
+  | { type: 'offline_progress'; elapsed: number }
 
 export const CROP_STAGE_TIMES: Record<CropStage, number> = {
   seed: 4,

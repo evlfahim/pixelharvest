@@ -67,6 +67,17 @@ export function loadFromStorage(storage: KeyValueStorage, key: string = SAVE_KEY
   }
 }
 
+export function loadSave(storage: KeyValueStorage, key: string = SAVE_KEY): SaveData | null {
+  const raw = storage.getItem(key)
+  if (!raw) return null
+  try {
+    const data = JSON.parse(raw) as SaveData
+    return { version: data.version, savedAt: typeof data.savedAt === 'number' ? data.savedAt : 0, state: validateSave(data) }
+  } catch {
+    return null
+  }
+}
+
 export function clearStorage(storage: KeyValueStorage, key: string = SAVE_KEY): void {
   storage.removeItem(key)
 }
