@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createGame, tick, plant, harvest, drainEvents, SENTRY_TILE } from './game'
+import { createGame, tick, plant, harvest, drainEvents, SENTRY_TILE, canPrestige, prestige, prestigeRequirement } from './game'
 import { SEED_COST, CROP_BASE_VALUE, TILE_COUNT } from './types'
 import { wavePestCount, waveInterval } from './game'
 
@@ -277,5 +277,49 @@ describe('survival pressure', () => {
     g.health = 99
     const next = tick(g, 1, noop)
     expect(next.health).toBeLessThanOrEqual(100)
+  })
+})
+
+describe('prestige', () => {
+  it('requires enough total earned', () => {
+    const g = createGame()
+    expect(canPrestige(g)).toBe(false)
+    const rich = { ...g, totalEarned: 100 }
+    expect(canPrestige(rich)).toBe(true)
+  })
+
+  it('resets farm and grants permanent multiplier', () => {
+    let g = createGame()
+    g = { ...g, totalEarned: 150, coins: 500, wave: 5, sentry: { ...g.sentry, level: 4 } }
+    const next = prestige(g)
+    expect(next.prestige).toBe(1)
+    expect(next.prestigeMultiplier).toBeCloseTo(1.1)
+    expect(next.coins).toBe(10)
+    expect(next.wave).toBe(0)
+    expect(next.sentry.level).toBe(1)
+    expect(next.tiles.every(t => !t.crop && !t.pest)).toBe(true)
+    expect(next.events.some(e => e.type === 'prestiged')).toBe(true)
+  })
+
+  it('scales requirement with prestige count', () => {
+    expect(prestigeRequirement(0)).toBe(100)
+    expect(prestigeRequirement(1)).toBe(150)
+    expect(prestigeRequirement(2)).toBe(225)
+  })
+
+  it('applies multiplier to harvest value', () => {
+    let g = createGame()
+    g = { ...g, totalEarned: 100 }
+    g = prestige(g)
+    g = plant(g, 0)
+    g.tiles[0].crop = { stage: 'harvestable', growth: 0 }
+    const before = g.coins
+    const next = harvest(g, 0)
+    expect(next.coins - before).toBe(Math.round(CROP_BASE_VALUE * 1.1))
+  })
+
+  it('is a no-op when requirement not met', () => {
+    const g = createGame()
+    expect(prestige(g)).toBe(g)
   })
 })

@@ -72,6 +72,7 @@ export type GameEvent =
   | { type: 'sentry_upgraded'; level: number }
   | { type: 'health_low'; health: number }
   | { type: 'farm_overrun'; cropsLost: number }
+  | { type: 'prestiged'; prestige: number; multiplier: number }
 
 export const CROP_STAGE_TIMES: Record<CropStage, number> = {
   seed: 4,
@@ -109,3 +110,8 @@ export const HEALTH_REGEN_RATE = 1.5 // health per second when no pests
 export const HEALTH_LOW_THRESHOLD = 30 // percent-ish absolute threshold
 export const PEST_OVERRUN_DECAY = 0.4 // health per second per pest
 export const HEALTH_ZERO_RECOVERY = 0.5 // health restored to this fraction on overrun
+
+// Prestige tuning
+export const PRESTIGE_BASE_REQUIREMENT = 100
+export const PRESTIGE_REQUIREMENT_SCALE = 1.5
+export const PRESTIGE_YIELD_BONUS = 0.1 // +10% yield per prestige

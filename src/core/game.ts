@@ -5,6 +5,7 @@ import {
   SENTRY_UPGRADE_BASE_COST, SENTRY_UPGRADE_COST_SCALE, SENTRY_DAMAGE_PER_LEVEL,
   SENTRY_FIRE_RATE_PER_LEVEL, SENTRY_RANGE_PER_LEVEL,
   HEALTH_REGEN_RATE, HEALTH_LOW_THRESHOLD, PEST_OVERRUN_DECAY, HEALTH_ZERO_RECOVERY,
+  PRESTIGE_BASE_REQUIREMENT, PRESTIGE_REQUIREMENT_SCALE, PRESTIGE_YIELD_BONUS,
   type CropStage, type GameState, type Pest, type PestType, type Tile,
 } from './types'
 
@@ -283,5 +284,27 @@ export function upgradeSentry(prev: GameState): GameState {
   s.fireRate += SENTRY_FIRE_RATE_PER_LEVEL
   s.range += SENTRY_RANGE_PER_LEVEL
   state.events.push({ type: 'sentry_upgraded', level: s.level })
+  return state
+}
+
+export function prestigeRequirement(prestige: number): number {
+  return Math.round(PRESTIGE_BASE_REQUIREMENT * Math.pow(PRESTIGE_REQUIREMENT_SCALE, prestige))
+}
+
+export function canPrestige(state: GameState): boolean {
+  return state.totalEarned >= prestigeRequirement(state.prestige)
+}
+
+export function prestige(prev: GameState): GameState {
+  if (!canPrestige(prev)) return prev
+  const prestigeCount = prev.prestige + 1
+  const multiplier = 1 + PRESTIGE_YIELD_BONUS * prestigeCount
+  const fresh = createGame()
+  const state: GameState = {
+    ...fresh,
+    prestige: prestigeCount,
+    prestigeMultiplier: multiplier,
+    events: [...prev.events, { type: 'prestiged', prestige: prestigeCount, multiplier }],
+  }
   return state
 }

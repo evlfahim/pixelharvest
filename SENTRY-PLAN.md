@@ -34,7 +34,7 @@ Core logic (game state, tick, pest AI, economy, prestige) lives in src/core as a
 - [x] 3. Implement pest wave system: spawn schedule, tile targeting, damage/death, and wave escalation with tests
 - [x] 4. Implement sentry turret: range, damage, fire rate, upgrades, and tests
 - [x] 5. Implement survival pressure: farm health meter, decay on pest overrun, crop loss, and tests
-- [ ] 6. Implement prestige/rebirth: reset farm, grant permanent multipliers, and tests
+- [x] 6. Implement prestige/rebirth: reset farm, grant permanent multipliers, and tests
 - [ ] 7. Add LocalStorage save/load plus export/import JSON with tests
 - [ ] 8. Build pixel-art canvas UI: farm grid, crop stages, pests, sentry, HUD (coins, health, wave), and log panel
 - [ ] 9. Add offline progress: compute elapsed time on load and apply idle ticks with a cap
