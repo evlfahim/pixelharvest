@@ -29,7 +29,7 @@ TypeScript + Vite + plain Canvas/DOM pixel-art UI, no paid services; core logic 
 Core logic (game state, tick, pest AI, economy, prestige) lives in src/core as a pure TypeScript module with no DOM dependencies; the browser UI is a thin wrapper. To wrap as a plugin, expose the core as an ES module/npm package (e.g. pixelharvest-core) with a start/tick/save/load API and let any host app render it or drive it headlessly.
 
 ## Steps
-- [ ] 1. Scaffold Vite + TypeScript project (npm create vite@latest pixelharvest -- --template vanilla-ts) and add Vitest
+- [x] 1. Scaffold Vite + TypeScript project (npm create vite@latest pixelharvest -- --template vanilla-ts) and add Vitest
 - [ ] 2. Write core game-state types and a pure tick() function (crop growth, pest spawning, sentry fire, economy) with unit tests
 - [ ] 3. Implement pest wave system: spawn schedule, tile targeting, damage/death, and wave escalation with tests
 - [ ] 4. Implement sentry turret: range, damage, fire rate, upgrades, and tests
