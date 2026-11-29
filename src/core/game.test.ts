@@ -232,3 +232,50 @@ describe('sentry upgrades', () => {
     expect(next.sentry.cooldown).toBeGreaterThan(0)
   })
 })
+
+describe('survival pressure', () => {
+  it('health regenerates when no pests are present', () => {
+    let g = createGame()
+    g.health = 50
+    const next = tick(g, 1, noop)
+    expect(next.health).toBeGreaterThan(50)
+  })
+
+  it('health decays per pest overrun', () => {
+    let g = createGame()
+    g.health = 100
+    g.tiles[0].pest = { id: 1, type: 'aphid', hp: 5, maxHp: 5, tileIndex: 0, attackTimer: 100 }
+    g.tiles[1].pest = { id: 2, type: 'slug', hp: 5, maxHp: 5, tileIndex: 1, attackTimer: 100 }
+    const next = tick(g, 1, noop)
+    expect(next.health).toBeLessThan(100)
+  })
+
+  it('emits health_low event when health drops below threshold', () => {
+    let g = createGame()
+    g.health = 30.2
+    g.tiles[0].pest = { id: 1, type: 'aphid', hp: 5, maxHp: 5, tileIndex: 0, attackTimer: 100 }
+    const next = tick(g, 1, noop)
+    expect(next.health).toBeLessThanOrEqual(30)
+    expect(next.events.some(e => e.type === 'health_low')).toBe(true)
+  })
+
+  it('farm_overrun event fires and crops are lost at zero health', () => {
+    let g = createGame()
+    g.health = 0.1
+    g.tiles[0].crop = { stage: 'mature', growth: 0.5 }
+    g.tiles[1].crop = { stage: 'seed', growth: 0.2 }
+    g.tiles[0].pest = { id: 1, type: 'aphid', hp: 5, maxHp: 5, tileIndex: 0, attackTimer: 100 }
+    const next = tick(g, 1, noop)
+    expect(next.events.some(e => e.type === 'farm_overrun')).toBe(true)
+    expect(next.tiles[0].crop).toBeNull()
+    expect(next.tiles[1].crop).toBeNull()
+    expect(next.health).toBe(50)
+  })
+
+  it('health does not exceed maxHealth', () => {
+    let g = createGame()
+    g.health = 99
+    const next = tick(g, 1, noop)
+    expect(next.health).toBeLessThanOrEqual(100)
+  })
+})

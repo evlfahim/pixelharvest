@@ -70,6 +70,8 @@ export type GameEvent =
   | { type: 'planted'; tileIndex: number }
   | { type: 'sentry_fired'; pestId: number }
   | { type: 'sentry_upgraded'; level: number }
+  | { type: 'health_low'; health: number }
+  | { type: 'farm_overrun'; cropsLost: number }
 
 export const CROP_STAGE_TIMES: Record<CropStage, number> = {
   seed: 4,
@@ -101,3 +103,9 @@ export const SENTRY_UPGRADE_COST_SCALE = 1.6
 export const SENTRY_DAMAGE_PER_LEVEL = 2
 export const SENTRY_FIRE_RATE_PER_LEVEL = 0.25
 export const SENTRY_RANGE_PER_LEVEL = 0.5
+
+// Survival pressure tuning
+export const HEALTH_REGEN_RATE = 1.5 // health per second when no pests
+export const HEALTH_LOW_THRESHOLD = 30 // percent-ish absolute threshold
+export const PEST_OVERRUN_DECAY = 0.4 // health per second per pest
+export const HEALTH_ZERO_RECOVERY = 0.5 // health restored to this fraction on overrun

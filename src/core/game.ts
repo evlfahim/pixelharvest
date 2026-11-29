@@ -4,6 +4,7 @@ import {
   WAVE_SPAWN_INTERVAL, WAVE_MAX_PESTS, WAVE_HP_SCALE_EVERY, WAVE_DAMAGE_SCALE_EVERY,
   SENTRY_UPGRADE_BASE_COST, SENTRY_UPGRADE_COST_SCALE, SENTRY_DAMAGE_PER_LEVEL,
   SENTRY_FIRE_RATE_PER_LEVEL, SENTRY_RANGE_PER_LEVEL,
+  HEALTH_REGEN_RATE, HEALTH_LOW_THRESHOLD, PEST_OVERRUN_DECAY, HEALTH_ZERO_RECOVERY,
   type CropStage, type GameState, type Pest, type PestType, type Tile,
 } from './types'
 
@@ -212,17 +213,27 @@ export function tick(prev: GameState, dt: number, rng: () => number = Math.rando
 
   // health decay from pest overrun
   const pestCount = state.tiles.filter(t => t.pest).length
-  if (pestCount > 0) state.health = Math.max(0, state.health - pestCount * 0.4 * dt)
+  const wasLow = state.health <= HEALTH_LOW_THRESHOLD
+  if (pestCount > 0) state.health = Math.max(0, state.health - pestCount * PEST_OVERRUN_DECAY * dt)
+  else state.health = Math.min(state.maxHealth, state.health + HEALTH_REGEN_RATE * dt)
+
+  // health low warning event (edge-triggered)
+  if (!wasLow && state.health <= HEALTH_LOW_THRESHOLD && state.health > 0) {
+    state.events.push({ type: 'health_low', health: state.health })
+  }
 
   // health zero: lose all crops, recover to 50%
   if (state.health <= 0) {
+    let cropsLost = 0
     for (const tile of state.tiles) {
       if (tile.crop) {
         tile.crop = null
+        cropsLost++
         state.events.push({ type: 'crop_lost', tileIndex: tile.index })
       }
     }
-    state.health = state.maxHealth * 0.5
+    state.health = state.maxHealth * HEALTH_ZERO_RECOVERY
+    state.events.push({ type: 'farm_overrun', cropsLost })
   }
 
   return state
