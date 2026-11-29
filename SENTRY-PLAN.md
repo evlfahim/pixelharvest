@@ -39,4 +39,4 @@ Core logic (game state, tick, pest AI, economy, prestige) lives in src/core as a
 - [x] 8. Build pixel-art canvas UI: farm grid, crop stages, pests, sentry, HUD (coins, health, wave), and log panel
 - [x] 9. Add offline progress: compute elapsed time on load and apply idle ticks with a cap
 - [x] 10. Add responsive layout and mobile touch support for harvest/repel actions
-- [ ] 11. Add README with how to run (npm install && npm run dev), how to test, and how to consume src/core as a plugin
+- [x] 11. Add README with how to run (npm install && npm run dev), how to test, and how to consume src/core as a plugin
